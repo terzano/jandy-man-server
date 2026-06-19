@@ -13,8 +13,8 @@ import asyncio
 import OPi.GPIO as GPIO
 from loguru import logger
 
-from . import config
-from .models import Mode, StatusResponse
+from app import config
+from app.models import Mode, StatusResponse
 
 
 class ValveBusyError(RuntimeError):
