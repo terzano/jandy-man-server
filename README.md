@@ -11,10 +11,18 @@ Assistant integration.
 - 4 relays — two per valve (one drives the actuator **open**, one **close**).
 - Relay control pins (BCM): `[2, 3, 4, 17]`.
 
-All wiring-specific values live in [`app/config.py`](app/config.py): the
-pin→valve mapping, relay polarity (`RELAY_ACTIVE_LOW`), the mode→direction
-mapping, and the actuator **travel time**. Tune these to your installation —
-in particular measure the real full-travel time and set `TRAVEL_TIME_SECONDS`.
+The relay pins are read from a `.env` file (`RELAY_PINS`), so they're
+configurable without touching code — copy `.env.example` to `.env` and edit:
+
+```dotenv
+# valve_a open, valve_a close, valve_b open, valve_b close
+RELAY_PINS=2,3,4,17
+```
+
+The remaining wiring-specific values live in [`app/config.py`](app/config.py):
+relay polarity (`RELAY_ACTIVE_LOW`), the mode→direction mapping, and the
+actuator **travel time**. Tune these to your installation — in particular
+measure the real full-travel time and set `TRAVEL_TIME_SECONDS`.
 
 ## API
 

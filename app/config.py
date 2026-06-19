@@ -7,20 +7,44 @@ these values to your installation.
 
 from __future__ import annotations
 
+import os
+
+from dotenv import load_dotenv
+
+# Load variables from a .env file in the working directory, if present.
+load_dotenv()
+
+
+def _parse_pins(raw: str) -> list[int]:
+    """Parse a comma-separated pin list (e.g. "2,3,4,17") into ints."""
+    return [int(part.strip()) for part in raw.split(",") if part.strip()]
+
+
 # --- GPIO pin assignments (BCM numbering) ----------------------------------
 #
-# Two Jandy JVA-2444 valves, each driven by two relays: one relay pulses the
-# actuator toward the "open" position, the other toward "close". Four relays
-# on pins [2, 3, 4, 17].
+# The four relay pins are read from the RELAY_PINS environment variable (see
+# .env / .env.example), comma-separated in this exact order:
+#     valve_a open, valve_a close, valve_b open, valve_b close
+# Two Jandy JVA-2444 valves, each driven by two relays: one pulses the actuator
+# toward "open", the other toward "close".
+RELAY_PINS: list[int] = _parse_pins(os.getenv("RELAY_PINS", "2,3,4,17"))
+
+if len(RELAY_PINS) != 4:
+    raise ValueError(
+        "RELAY_PINS must list exactly 4 pins "
+        "(valve_a open, valve_a close, valve_b open, valve_b close); "
+        f"got {RELAY_PINS!r}"
+    )
+
+_a_open, _a_close, _b_open, _b_close = RELAY_PINS
+
 VALVE_PINS: dict[str, dict[str, int]] = {
-    "valve_a": {"open": 2, "close": 3},
-    "valve_b": {"open": 4, "close": 17},
+    "valve_a": {"open": _a_open, "close": _a_close},
+    "valve_b": {"open": _b_open, "close": _b_close},
 }
 
 # Flat list of every relay pin, for setup/teardown and bulk de-energising.
-ALL_PINS: list[int] = [
-    pin for relays in VALVE_PINS.values() for pin in relays.values()
-]
+ALL_PINS: list[int] = list(RELAY_PINS)
 
 # --- Relay logic level ------------------------------------------------------
 #
