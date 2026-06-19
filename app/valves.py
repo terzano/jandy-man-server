@@ -4,17 +4,27 @@ The controller owns all hardware truth. A mode change energises the correct
 direction relay on both valves, waits the configured travel time on the
 asyncio event loop (non-blocking), then de-energises and records the new mode.
 ``moving`` is True for the duration of that travel.
+
+GPIO is driven through wiringOP (the Orange Pi fork of wiringPi) via its
+wiringOP-Python bindings. Pin numbers in ``RELAY_PINS`` are interpreted under
+``wiringPiSetupGpio`` (GPIO numbering) — confirm them with `gpio readall`.
 """
 
 from __future__ import annotations
 
 import asyncio
 
-import OPi.GPIO as GPIO
+import wiringpi
 from loguru import logger
 
 from app import config
 from app.models import Mode, StatusResponse
+
+# wiringPi pin-mode / level values (stable constants from the C library):
+#   pinMode: OUTPUT = 1; digitalWrite: HIGH = 1, LOW = 0.
+_PIN_MODE_OUTPUT = 1
+_LEVEL_HIGH = 1
+_LEVEL_LOW = 0
 
 
 class ValveBusyError(RuntimeError):
@@ -28,26 +38,26 @@ class ValveController:
         self._mode = Mode(config.DEFAULT_MODE)
         self._moving = False
         self._move_task: asyncio.Task[None] | None = None
-        # Resolve the active/idle GPIO levels once from the board polarity.
-        self._active_level = GPIO.LOW if config.RELAY_ACTIVE_LOW else GPIO.HIGH
-        self._idle_level = GPIO.HIGH if config.RELAY_ACTIVE_LOW else GPIO.LOW
+        # Resolve the active/idle levels once from the board polarity.
+        self._active_level = _LEVEL_LOW if config.RELAY_ACTIVE_LOW else _LEVEL_HIGH
+        self._idle_level = _LEVEL_HIGH if config.RELAY_ACTIVE_LOW else _LEVEL_LOW
 
     # --- lifecycle ----------------------------------------------------------
 
     def setup(self) -> None:
         """Initialise GPIO and park every relay in its idle (de-energised) state."""
-        GPIO.setmode(GPIO.BCM)
-        GPIO.setwarnings(False)
+        # GPIO numbering (the "GPIO" column of `gpio readall`); RELAY_PINS must match.
+        wiringpi.wiringPiSetupGpio()
         for pin in config.ALL_PINS:
-            GPIO.setup(pin, GPIO.OUT, initial=self._idle_level)
+            wiringpi.pinMode(pin, _PIN_MODE_OUTPUT)
+            wiringpi.digitalWrite(pin, self._idle_level)
         logger.info("GPIO initialised on pins {}", config.ALL_PINS)
 
     def cleanup(self) -> None:
-        """De-energise all relays and release GPIO resources."""
+        """De-energise all relays. (wiringOP has no global cleanup to call.)"""
         for pin in config.ALL_PINS:
-            GPIO.output(pin, self._idle_level)
-        GPIO.cleanup()
-        logger.info("GPIO cleaned up")
+            wiringpi.digitalWrite(pin, self._idle_level)
+        logger.info("GPIO de-energised")
 
     # --- queries ------------------------------------------------------------
 
@@ -80,7 +90,7 @@ class ValveController:
         try:
             logger.info("Driving valves to {} via '{}' relays", mode.value, relay)
             for valve, pins in config.VALVE_PINS.items():
-                GPIO.output(pins[relay], self._active_level)
+                wiringpi.digitalWrite(pins[relay], self._active_level)
                 logger.debug("{}: energised {} relay (pin {})", valve, relay, pins[relay])
             await asyncio.sleep(config.TRAVEL_TIME_SECONDS)
         except asyncio.CancelledError:
@@ -88,7 +98,7 @@ class ValveController:
             raise
         finally:
             for pin in config.ALL_PINS:
-                GPIO.output(pin, self._idle_level)
+                wiringpi.digitalWrite(pin, self._idle_level)
             self._mode = mode
             self._moving = False
             logger.info("Valves settled at {}", mode.value)

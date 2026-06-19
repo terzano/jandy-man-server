@@ -9,7 +9,9 @@ Assistant integration.
 
 - 2 Jandy JVA-2444 valve actuators.
 - 4 relays — two per valve (one drives the actuator **open**, one **close**).
-- Relay control pins (BCM): `[2, 3, 4, 17]`.
+- GPIO via **wiringOP** (`import wiringpi`) — the Orange Pi fork of wiringPi.
+  Pin numbers are the "GPIO" column of `gpio readall` (default `[2, 3, 4, 17]`,
+  must be confirmed on the board).
 
 Runtime settings are read from a `.env` file, so they're configurable without
 touching code — copy `.env.example` to `.env` and edit:
@@ -40,13 +42,16 @@ travelling, and the committed `mode` updates only once travel completes.
 
 ## Run (on the Pi)
 
+`wiringpi` (wiringOP-Python) must be installed first — `prod/install.sh` builds
+it from source on the board (see [`prod/README.md`](prod/README.md)).
+
 ```bash
-uv sync                 # installs FastAPI, uvicorn, loguru, OPi.GPIO
+uv sync                 # installs FastAPI, uvicorn, loguru, python-dotenv
 uv run python -m app.main
 # or: uv run uvicorn app.main:app --host 0.0.0.0 --port 8080
 ```
 
-For local development with hot-reload (run on the Pi, where `OPi.GPIO` is
+For local development with hot-reload (run on the Pi, where `wiringpi` is
 available):
 
 ```bash

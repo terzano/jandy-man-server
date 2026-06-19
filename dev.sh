@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Start the Jandy valve server for local development with hot-reload.
-# Intended to run on the Orange Pi RV2 (where OPi.GPIO is installed). On a
-# non-RISC-V machine the app will fail at `import OPi.GPIO` unless a GPIO mock
+# Intended to run on the Orange Pi RV2 (where wiringOP-Python is installed). On
+# a non-RISC-V machine the app will fail at `import wiringpi` unless a GPIO mock
 # is provided.
 #
 set -euo pipefail

@@ -76,13 +76,16 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 - 2 Jandy JVA-2444 valve actuators; 4 relays — two per valve (one drives
   **open**, one **close**).
-- Runs on an **Orange Pi RV2** (RISC-V). GPIO via **`OPi.GPIO`** (not RPi.GPIO).
+- Runs on an **Orange Pi RV2** (RISC-V). GPIO via **wiringOP** (`import wiringpi`,
+  the Orange Pi fork of wiringPi) — NOT `OPi.GPIO` (which has no RV2 board map)
+  and NOT `RPi.GPIO`. `wiringpi` is built from source on the board by
+  `prod/install.sh`; it is not a PyPI/`uv` dependency.
 - **Runtime settings come from `.env`** (gitignored; copy `.env.example`):
   `RELAY_PINS` (comma-separated, ordered `valve_a open, valve_a close,
   valve_b open, valve_b close`, default `2,3,4,17`), plus `RELAY_ACTIVE_LOW`,
   `TRAVEL_TIME_SECONDS`, `HOST`, and `PORT`.
-- `OPi.GPIO` pin numbering differs from RPi.GPIO's BCM scheme — confirm the
-  correct `setmode`/pin mapping for the RV2 header before wiring up.
+- `valves.py` uses `wiringPiSetupGpio()`, so `RELAY_PINS` are the "GPIO" column
+  of `gpio readall` — confirm the mapping on the RV2 header before wiring up.
 
 ## Architecture decisions
 
@@ -119,6 +122,7 @@ uv sync
 uv run python -m app.main          # or: uv run uvicorn app.main:app --host 0.0.0.0 --port 8080
 ```
 
-`OPi.GPIO` is gated to RISC-V in `pyproject.toml`, so `uv sync` works on a dev
-machine but only installs the GPIO lib on the board.
+`wiringpi` is not a `uv`/PyPI dependency — `prod/install.sh` builds wiringOP +
+wiringOP-Python into the venv on the board. `uv sync` therefore works on a dev
+machine, but `import wiringpi` (and thus running the app) only works on the Pi.
 

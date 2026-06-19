@@ -25,13 +25,15 @@ def _parse_bool(raw: str) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
-# --- GPIO pin assignments (BCM numbering) ----------------------------------
+# --- GPIO pin assignments (wiringOP GPIO numbering) ------------------------
 #
 # The four relay pins are read from the RELAY_PINS environment variable (see
 # .env / .env.example), comma-separated in this exact order:
 #     valve_a open, valve_a close, valve_b open, valve_b close
 # Two Jandy JVA-2444 valves, each driven by two relays: one pulses the actuator
 # toward "open", the other toward "close".
+# Numbers are the "GPIO" column of `gpio readall` (wiringPiSetupGpio mode) —
+# confirm them on the board.
 RELAY_PINS: list[int] = _parse_pins(os.getenv("RELAY_PINS", "2,3,4,17"))
 
 if len(RELAY_PINS) != 4:
