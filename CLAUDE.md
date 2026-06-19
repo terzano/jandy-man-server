@@ -102,8 +102,13 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
   - `GET /status` → `{"mode": "pool"|"spa", "moving": bool}`
   - `POST /mode` `{"mode": "pool"|"spa"}` → `202`
 - Layout: `app/main.py` (FastAPI app + routes + lifespan), `app/valves.py`
-  (`ValveController`), `app/models.py` (Pydantic schemas), `app/config.py`
+  (`ValveController`), `app/gpio.py` (backend selector → real wiringOP or
+  `app/gpio_mock.py`), `app/models.py` (Pydantic schemas), `app/config.py`
   (hardware/timing constants + `.env` loading).
+- **Local dev without hardware:** set `GPIO_MOCK=1` (`dev.sh` does this
+  automatically on non-RISC-V hosts) to use the in-memory GPIO mock. `valves.py`
+  imports `wiringpi` from `app.gpio`, never directly, so the backend swaps
+  cleanly. Keep `GPIO_MOCK` false/unset in production.
 
 ## Conventions
 

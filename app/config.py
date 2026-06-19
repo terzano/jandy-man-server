@@ -85,3 +85,10 @@ DEFAULT_MODE: str = "pool"
 # --- Server -----------------------------------------------------------------
 HOST: str = os.getenv("HOST", "0.0.0.0")
 PORT: int = int(os.getenv("PORT", "8080"))
+
+# --- Development ------------------------------------------------------------
+#
+# When true, GPIO calls go to an in-memory mock instead of wiringOP, so the app
+# runs on a machine without the hardware. Keep false on the Orange Pi. dev.sh
+# auto-enables it on non-RISC-V hosts.
+GPIO_MOCK: bool = _parse_bool(os.getenv("GPIO_MOCK", "false"))
