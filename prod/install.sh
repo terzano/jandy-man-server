@@ -53,29 +53,40 @@ UV_BIN="$(sudo -u "${APP_USER}" -H bash -lc 'command -v uv 2>/dev/null || echo "
 echo "==> [5/10] Syncing Python dependencies into ${APP_DIR}/.venv"
 sudo -u "${APP_USER}" -H bash -lc "cd '${APP_DIR}' && '${UV_BIN}' sync --no-dev"
 
-echo "==> [6/10] Building wiringOP (the 'gpio' CLI) if missing"
-# Orange Pi images usually ship this pre-built; build the 'next' branch otherwise.
-if ! command -v gpio >/dev/null 2>&1; then
+echo "==> [6/10] Installing wiringOP (the 'gpio' CLI) if not present"
+# Per the Orange Pi RV2 wiki, build the 'next' branch from source. The official
+# Orange Pi image usually ships it already, so skip when the 'gpio' tool exists.
+if command -v gpio >/dev/null 2>&1; then
+  echo "    wiringOP already installed: $(command -v gpio); skipping build."
+else
   [ -d /usr/src/wiringOP ] || \
     git clone -b next https://github.com/orangepi-xunlong/wiringOP.git /usr/src/wiringOP
-  ( cd /usr/src/wiringOP && ./build )
+  ( cd /usr/src/wiringOP && ./build clean && ./build )
 fi
+gpio -v 2>/dev/null | head -n 1 || true
 
-echo "==> [7/10] Building and installing wiringOP-Python into the venv"
-# wiringOP-Python bundles wiringOP via a submodule (hence --recursive) and is not
-# on PyPI, so it is compiled here and installed into the project venv.
-APP_HOME="$(sudo -u "${APP_USER}" -H bash -lc 'echo "$HOME"')"
-sudo -u "${APP_USER}" -H bash -lc "
-  set -euo pipefail
-  mkdir -p '${APP_HOME}/build' && cd '${APP_HOME}/build'
-  if [ -d wiringOP-Python ]; then
-    git -C wiringOP-Python pull --recurse-submodules --ff-only || true
-  else
-    git clone --recursive https://github.com/orangepi-xunlong/wiringOP-Python.git
-  fi
-  cd '${APP_DIR}'
-  '${UV_BIN}' pip install '${APP_HOME}/build/wiringOP-Python'
-"
+echo "==> [7/10] Installing wiringOP-Python into the venv if missing"
+# Not on PyPI. Per the wiki: clone (--recursive for the bundled wiringOP
+# submodule), generate the SWIG bindings, then install. We install into the
+# project venv so the app can `import wiringpi`. Idempotent: skip if already there.
+VENV_PY="${APP_DIR}/.venv/bin/python"
+if sudo -u "${APP_USER}" -H "${VENV_PY}" -c "import wiringpi" >/dev/null 2>&1; then
+  echo "    wiringpi already importable in the venv; skipping build."
+else
+  APP_HOME="$(sudo -u "${APP_USER}" -H bash -lc 'echo "$HOME"')"
+  sudo -u "${APP_USER}" -H bash -lc "
+    set -euo pipefail
+    mkdir -p '${APP_HOME}/build' && cd '${APP_HOME}/build'
+    rm -rf wiringOP-Python
+    # 'next' branch for newer boards (RV2); fall back to the default branch.
+    git clone -b next --recursive https://github.com/orangepi-xunlong/wiringOP-Python.git 2>/dev/null \
+      || git clone --recursive https://github.com/orangepi-xunlong/wiringOP-Python.git
+    cd wiringOP-Python
+    '${VENV_PY}' generate-bindings.py > bindings.i
+    '${UV_BIN}' pip install --python '${VENV_PY}' setuptools
+    '${VENV_PY}' setup.py install
+  "
+fi
 
 echo "==> [8/10] Ensuring ${APP_DIR}/.env exists"
 if [ ! -f "${APP_DIR}/.env" ]; then

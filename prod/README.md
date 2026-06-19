@@ -55,9 +55,11 @@ sudo systemctl restart jandy-man-server
 3. Copies the repo to `/opt/jandy-man-server` (excluding `.git`, `.venv`, `.env`).
 4. Installs `uv` for the `jandy` user (if missing).
 5. `uv sync --no-dev` → creates `/opt/jandy-man-server/.venv`.
-6. Builds the wiringOP `gpio` CLI (`next` branch) if it isn't already present.
-7. Builds **wiringOP-Python** from source and installs it into the venv
-   (it bundles wiringOP via a git submodule; not available on PyPI).
+6. Checks for the wiringOP `gpio` tool; if absent, clones the `next` branch and
+   builds it (`./build clean && ./build`). Skipped when `gpio` already exists.
+7. Installs **wiringOP-Python** into the venv if `import wiringpi` fails: clones
+   `--recursive` (bundled wiringOP submodule), runs `generate-bindings.py`, then
+   `setup.py install` into the venv. Not on PyPI.
 8. Creates `/opt/jandy-man-server/.env` from `.env.example` (if absent).
 9. Installs the udev rule for non-root GPIO access.
 10. Installs, enables, and starts the `systemd` service.
