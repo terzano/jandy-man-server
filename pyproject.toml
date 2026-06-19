@@ -1,7 +1,7 @@
 [project]
 name = "jandy-man-server"
 version = "0.1.0"
-description = "Raspberry Pi HTTP server that actuates two Jandy JVA-2444 valves to switch a pool between pool and spa mode."
+description = "Orange Pi RV2 HTTP server that actuates two Jandy JVA-2444 valves to switch a pool between pool and spa mode."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -9,9 +9,10 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "loguru>=0.7",
     "python-dotenv>=1.0",
-    "OPi.GPIO>=0.5.0 ; platform_machine == 'riscv64'",
 ]
 
-[tool.uv]
-# OPi.GPIO installs on the Orange Pi (RISC-V Linux). The environment marker above
-# keeps `uv sync` working on a dev machine; it installs for real on the board.
+# GPIO is provided by wiringOP-Python (the Orange Pi fork of wiringPi). It is not
+# published on PyPI — it is built from source against the board's wiringOP `next`
+# branch and installed into this venv by prod/install.sh on the Pi, so it is not
+# declared as a dependency here. On a non-RISC-V dev machine `import wiringpi` is
+# unavailable (the app can't run without hardware).

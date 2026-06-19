@@ -16,17 +16,20 @@ reaches it over the LAN at `http://<pi-ip>:8080`.
 
 ## ⚠️ GPIO support — read first
 
-The RV2 is **RISC-V**, and `OPi.GPIO` was written for ARM Orange Pi boards. Before
-relying on this in production, verify on the board that:
+GPIO is driven via **wiringOP** (`import wiringpi`), the Orange Pi fork of
+wiringPi and the vendor-supported library for the RV2. (`OPi.GPIO` is **not**
+used — it only ships pin maps for ARM Allwinner Orange Pis, not this RISC-V
+board.) `wiringpi` is built from source on the board by `install.sh` — it is not
+a PyPI package. Before relying on this in production, verify on the board that:
 
-1. `OPi.GPIO` imports and can drive a pin (`python -c "import OPi.GPIO"`).
-2. The correct **pin-numbering mode** is used. `app/valves.py` currently calls
-   `GPIO.setmode(GPIO.BCM)` with the pins from `RELAY_PINS`. `OPi.GPIO` often
-   needs a board-specific scheme (`GPIO.SUNXI` or a custom map) instead — adjust
-   `setmode()` and the pin values in `.env` to match the RV2's header.
-3. The GPIO character device (`/dev/gpiochipN`) is reachable by the `gpio` group
-   (the udev rule below handles this). If `OPi.GPIO` uses legacy sysfs
-   (`/sys/class/gpio`) and non-root access fails, see *Troubleshooting*.
+1. `wiringpi` imports in the venv:
+   `/opt/jandy-man-server/.venv/bin/python -c "import wiringpi"`.
+2. The **pin numbers** are correct. `app/valves.py` uses
+   `wiringpi.wiringPiSetupGpio()`, so `RELAY_PINS` must be the **"GPIO" column**
+   of `gpio readall`. Run `gpio readall` on the board and set `RELAY_PINS` in
+   `.env` accordingly.
+3. The GPIO device is reachable by the `gpio` group (the udev rule below handles
+   this). If non-root access still fails, see *Troubleshooting*.
 
 Validate the wiring with the actual relays/valves before trusting automations.
 
@@ -46,14 +49,18 @@ sudo systemctl restart jandy-man-server
 ### What `install.sh` does
 
 1. Creates the `gpio` group and a system user `jandy` (member of `gpio`).
-2. Installs `python3`, `python3-dev`, `build-essential`, `git`, `curl`, `rsync`
-   (build tools cover the case where a RISC-V wheel must be compiled).
+2. Installs `python3`, `python3-dev`, `python3-setuptools`, `build-essential`,
+   `swig`, `git`, `curl`, `rsync` (swig + build tools are needed to compile
+   wiringOP-Python).
 3. Copies the repo to `/opt/jandy-man-server` (excluding `.git`, `.venv`, `.env`).
 4. Installs `uv` for the `jandy` user (if missing).
 5. `uv sync --no-dev` → creates `/opt/jandy-man-server/.venv`.
-6. Creates `/opt/jandy-man-server/.env` from `.env.example` (if absent).
-7. Installs the udev rule for non-root GPIO access.
-8. Installs, enables, and starts the `systemd` service.
+6. Builds the wiringOP `gpio` CLI (`next` branch) if it isn't already present.
+7. Builds **wiringOP-Python** from source and installs it into the venv
+   (it bundles wiringOP via a git submodule; not available on PyPI).
+8. Creates `/opt/jandy-man-server/.env` from `.env.example` (if absent).
+9. Installs the udev rule for non-root GPIO access.
+10. Installs, enables, and starts the `systemd` service.
 
 It is idempotent — re-running redeploys and restarts.
 
@@ -126,18 +133,20 @@ sudo rm -rf /opt/jandy-man-server && sudo userdel -r jandy
 
 ## Troubleshooting
 
-- **`ModuleNotFoundError: OPi.GPIO`** — the dependency is gated to `riscv64` in
-  `pyproject.toml`; confirm `uname -m` reports `riscv64` and re-run `uv sync`.
+- **`ModuleNotFoundError: wiringpi`** — wiringOP-Python didn't build/install into
+  the venv. Re-run `sudo ./prod/install.sh` (step 7) and check `swig`,
+  `python3-dev`, and `build-essential` are installed; confirm with
+  `/opt/jandy-man-server/.venv/bin/python -c "import wiringpi"`.
 - **Permission denied on GPIO as `jandy`** — confirm `jandy` is in `gpio`
   (`groups jandy`), the udev rule is present (`/etc/udev/rules.d/99-gpio.rules`),
   and re-trigger (`sudo udevadm control --reload-rules && sudo udevadm trigger`).
-  If `OPi.GPIO` uses legacy sysfs and still fails, as a last resort run the
-  service as root: set `User=root` in the unit (remove `User=jandy`/`Group`/
-  `SupplementaryGroups`), then `sudo systemctl daemon-reload && sudo systemctl restart jandy-man-server`.
+  If non-root access still fails, as a last resort run the service as root: set
+  `User=root` in the unit (remove `User=jandy`/`Group`/`SupplementaryGroups`),
+  then `sudo systemctl daemon-reload && sudo systemctl restart jandy-man-server`.
 - **Port already in use** — change `PORT` in `.env`, or find the holder with
   `sudo ss -ltnp | grep :8080`.
 - **Service won't start** — `journalctl -u jandy-man-server -e` shows the Python
-  traceback; the most common cause is a GPIO/`setmode` mismatch (see the GPIO
-  note above).
+  traceback; the most common cause is wrong `RELAY_PINS` (must match the "GPIO"
+  column of `gpio readall`) or `wiringpi` missing from the venv.
 - **Wrong valve direction** — pool/spa are swapped: flip `MODE_RELAY` in
   `app/config.py`, or re-order `RELAY_PINS` in `.env`.
