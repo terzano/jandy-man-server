@@ -46,6 +46,13 @@ uv run python -m app.main
 # or: uv run uvicorn app.main:app --host 0.0.0.0 --port 8080
 ```
 
+For local development with hot-reload (run on the Pi, where `OPi.GPIO` is
+available):
+
+```bash
+./dev.sh                # uv sync + uvicorn --reload, honouring HOST/PORT from .env
+```
+
 ## Architecture
 
 - `app/main.py` — FastAPI app, lifespan (GPIO setup/cleanup), routes.
