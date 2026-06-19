@@ -20,6 +20,11 @@ def _parse_pins(raw: str) -> list[int]:
     return [int(part.strip()) for part in raw.split(",") if part.strip()]
 
 
+def _parse_bool(raw: str) -> bool:
+    """Parse a truthy env string ("true"/"1"/"yes"/"on") into a bool."""
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
 # --- GPIO pin assignments (BCM numbering) ----------------------------------
 #
 # The four relay pins are read from the RELAY_PINS environment variable (see
@@ -49,8 +54,9 @@ ALL_PINS: list[int] = list(RELAY_PINS)
 # --- Relay logic level ------------------------------------------------------
 #
 # Most relay HAT/board modules are ACTIVE-LOW: driving the GPIO LOW energises
-# the relay coil. Set to False if your board energises on GPIO HIGH.
-RELAY_ACTIVE_LOW: bool = True
+# the relay coil. Set RELAY_ACTIVE_LOW=false in .env if your board energises on
+# GPIO HIGH.
+RELAY_ACTIVE_LOW: bool = _parse_bool(os.getenv("RELAY_ACTIVE_LOW", "true"))
 
 # --- Mode -> actuator direction --------------------------------------------
 #
@@ -67,13 +73,13 @@ MODE_RELAY: dict[str, str] = {
 # The JVA-2444 has no position feedback, so movement is timed: energise the
 # direction relay, wait this long for the actuator to complete its travel,
 # then de-energise. MUST be tuned to the real actuator's full-travel time
-# (measure it, then add a safety margin).
-TRAVEL_TIME_SECONDS: float = 30.0
+# (measure it, then add a safety margin). Set TRAVEL_TIME_SECONDS in .env.
+TRAVEL_TIME_SECONDS: float = float(os.getenv("TRAVEL_TIME_SECONDS", "30"))
 
 # Mode the controller assumes the valves are in at startup. The actuators have
 # no feedback, so this is a best guess until the first commanded move.
 DEFAULT_MODE: str = "pool"
 
 # --- Server -----------------------------------------------------------------
-HOST: str = "0.0.0.0"
-PORT: int = 8080
+HOST: str = os.getenv("HOST", "0.0.0.0")
+PORT: int = int(os.getenv("PORT", "8080"))
