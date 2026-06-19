@@ -1,0 +1,26 @@
+[Unit]
+Description=Jandy Pool/Spa valve controller (FastAPI)
+Documentation=https://github.com/terzano/jandy-man-server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jandy
+Group=jandy
+# GPIO access — the service user must be able to reach the GPIO device.
+SupplementaryGroups=gpio
+WorkingDirectory=/opt/jandy-man-server
+# Runs uvicorn via app.main, binding HOST/PORT from /opt/jandy-man-server/.env.
+ExecStart=/opt/jandy-man-server/.venv/bin/python -m app.main
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+
+# If GPIO access fails as a non-root user on this board, the simplest fallback
+# is to run as root: comment out User/Group/SupplementaryGroups above and set
+#   User=root
+# (less secure — prefer fixing group/udev permissions first; see prod/README.md).
+
+[Install]
+WantedBy=multi-user.target

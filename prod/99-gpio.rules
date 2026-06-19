@@ -1,0 +1,6 @@
+# Grant the "gpio" group access to the GPIO character devices and sysfs nodes,
+# so the service can drive relays without running as root.
+# Installed to /etc/udev/rules.d/99-gpio.rules by install.sh.
+
+SUBSYSTEM=="gpio", GROUP="gpio", MODE="0660"
+KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
