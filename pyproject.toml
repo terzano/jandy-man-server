@@ -1,0 +1,16 @@
+[project]
+name = "jandy-man-server"
+version = "0.1.0"
+description = "Raspberry Pi HTTP server that actuates two Jandy JVA-2444 valves to switch a pool between pool and spa mode."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "loguru>=0.7",
+    "OPi.GPIO>=0.5.0 ; platform_machine == 'riscv64'",
+]
+
+[tool.uv]
+# OPi.GPIO installs on the Orange Pi (RISC-V Linux). The environment marker above
+# keeps `uv sync` working on a dev machine; it installs for real on the board.
