@@ -113,7 +113,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ## Conventions
 
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `chore:`, `refactor:`,
-  `test:`, `docs:`, scoped where useful). Keep the `Co-Authored-By` trailer.
+  `test:`, `docs:`, scoped where useful). Never use `Co-Authored-By` trailer.
 - **Branching:** Git Flow — `main` = production, `develop` = integration,
   `feature/*` off `develop` merged back with `--no-ff`, tag releases on `main`.
 - **Imports: ABSOLUTE.** `from app.config import ...`, `from app.models import ...`
