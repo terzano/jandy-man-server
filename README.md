@@ -1,0 +1,47 @@
+# Jandy Pool/Spa Valve Server
+
+Orange Pi RV2 HTTP server that switches a pool between **pool** and **spa**
+mode by actuating two Jandy JVA-2444 valves through four relays. It is the
+device side of the [`jandy_man`](https://github.com/terzano/jandy-man) Home
+Assistant integration.
+
+## Hardware
+
+- 2 Jandy JVA-2444 valve actuators.
+- 4 relays — two per valve (one drives the actuator **open**, one **close**).
+- Relay control pins (BCM): `[2, 3, 4, 17]`.
+
+All wiring-specific values live in [`app/config.py`](app/config.py): the
+pin→valve mapping, relay polarity (`RELAY_ACTIVE_LOW`), the mode→direction
+mapping, and the actuator **travel time**. Tune these to your installation —
+in particular measure the real full-travel time and set `TRAVEL_TIME_SECONDS`.
+
+## API
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| `GET` | `/status` | — | `200 {"mode": "pool"\|"spa", "moving": bool}` |
+| `POST` | `/mode` | `{"mode": "pool"\|"spa"}` | `202` (movement started) / `409` if already moving |
+
+The server owns all hardware truth: `moving` is `true` while the actuators are
+travelling, and the committed `mode` updates only once travel completes.
+
+## Run (on the Pi)
+
+```bash
+uv sync                 # installs FastAPI, uvicorn, loguru, OPi.GPIO
+uv run python -m app.main
+# or: uv run uvicorn app.main:app --host 0.0.0.0 --port 8080
+```
+
+## Architecture
+
+- `app/main.py` — FastAPI app, lifespan (GPIO setup/cleanup), routes.
+- `app/valves.py` — `ValveController`: async, timer-based actuation over GPIO.
+- `app/models.py` — Pydantic schemas (`Mode`, `StatusResponse`, `ModeRequest`).
+- `app/config.py` — all hardware/timing constants.
+
+Mode changes run on the asyncio event loop: the controller energises the
+direction relays, `await`s the travel time (non-blocking), then de-energises
+and records the new mode. Concurrent moves are rejected with `409` while one is
+in progress.
