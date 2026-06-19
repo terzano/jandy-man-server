@@ -14,9 +14,9 @@ import uvicorn
 from fastapi import FastAPI, HTTPException, status
 from loguru import logger
 
-from . import config
-from .models import ModeRequest, StatusResponse
-from .valves import ValveBusyError, ValveController
+from app import config
+from app.models import ModeRequest, StatusResponse
+from app.valves import ValveBusyError, ValveController
 
 controller = ValveController()
 
