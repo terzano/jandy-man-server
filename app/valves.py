@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import asyncio
 
-import wiringpi
 from loguru import logger
 
 from app import config
+from app.gpio import wiringpi
 from app.models import Mode, StatusResponse
 
 # wiringPi pin-mode / level values (stable constants from the C library):

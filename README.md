@@ -51,19 +51,25 @@ uv run python -m app.main
 # or: uv run uvicorn app.main:app --host 0.0.0.0 --port 8080
 ```
 
-For local development with hot-reload (run on the Pi, where `wiringpi` is
-available):
+For local development with hot-reload, on the Pi or any machine:
 
 ```bash
 ./dev.sh                # uv sync + uvicorn --reload, honouring HOST/PORT from .env
 ```
 
+On a non-RISC-V host `dev.sh` auto-enables an in-memory **GPIO mock**
+(`GPIO_MOCK=1`) that logs relay actions instead of touching hardware, so the app
+boots and the API works without the board. On the Pi it uses the real wiringOP
+GPIO.
+
 ## Architecture
 
 - `app/main.py` — FastAPI app, lifespan (GPIO setup/cleanup), routes.
 - `app/valves.py` — `ValveController`: async, timer-based actuation over GPIO.
+- `app/gpio.py` — selects the GPIO backend: real wiringOP, or `app/gpio_mock.py`
+  when `GPIO_MOCK` is set.
 - `app/models.py` — Pydantic schemas (`Mode`, `StatusResponse`, `ModeRequest`).
-- `app/config.py` — all hardware/timing constants.
+- `app/config.py` — all hardware/timing constants (loaded from `.env`).
 
 Mode changes run on the asyncio event loop: the controller energises the
 direction relays, `await`s the travel time (non-blocking), then de-energises
